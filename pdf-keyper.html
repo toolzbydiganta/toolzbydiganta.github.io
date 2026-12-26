@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDF Keyper - Toolz by Diganta</title>
+  <script src="https://cdn.jsdelivr.net/npm/@neslinesli93/qpdf-wasm@0.3.1/dist/qpdf.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #f5a623; --primary-light: #ffd280; --primary-dark: #d4880a;
+      --primary-glow: rgba(245,166,35,0.15); --primary-soft: #fff8ec;
+      --white: #ffffff; --bg: #fffdf7; --border: #f0ddb0;
+      --text: #1a1208; --text-muted: #7a6030; --text-faint: #c9a84c;
+      --shadow: rgba(245,166,35,0.15); --radius: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .tool-header { background: var(--white); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .brand-link { font-size: 1.1rem; font-weight: 700; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .brand-link span { color: var(--primary); }
+    .header-logo { height: 28px; width: auto; object-fit: contain; }
+    .back-link { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+    .back-link:hover { color: var(--primary-dark); }
+    footer { border-top: 1px solid var(--border); background: var(--white); padding: 22px 40px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+    .footer-brand { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .footer-brand span { color: var(--primary); }
+    .footer-copy { font-size: 0.71rem; color: var(--text-faint); }
+
+    .section { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; }
+    .page-header { text-align: center; margin-bottom: 30px; }
+    .page-header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.5px; }
+    .page-header p { color: var(--text-muted); margin-top: 8px; font-size: 0.95rem; }
+    .card { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: 0 14px 38px var(--shadow); padding: 32px; width: 100%; max-width: 680px; }
+
+    .drop { border: 2px dashed var(--primary-light); background: var(--primary-soft); border-radius: 12px; padding: 44px 16px; text-align: center; cursor: pointer; transition: all .2s; }
+    .drop:hover, .drop.over { border-color: var(--primary); background: var(--primary-glow); }
+    .drop b { color: var(--primary-dark); font-size: 1.05rem; }
+    .drop p { color: var(--text-muted); font-size: .85rem; margin-top: 6px; }
+
+    .step { display: none; text-align: center; }
+    .icon { font-size: 2.6rem; margin-bottom: 10px; }
+    .fname { font-weight: 700; word-break: break-all; }
+    .sub { color: var(--text-muted); font-size: .9rem; margin: 6px 0 20px; }
+    .pw-wrap { position: relative; }
+    input[type=password], input[type=text] {
+      width: 100%; background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 14px 70px 14px 16px; font-family: inherit; font-size: 1rem; color: var(--text); outline: none; transition: border-color .2s;
+    }
+    input:focus { border-color: var(--primary); }
+    .eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-family: inherit; font-size: .78rem; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+    .eye:hover { color: var(--primary-dark); }
+    .err { color: #c0392b; font-size: .85rem; font-weight: 600; margin-top: 10px; min-height: 1.2em; }
+    .btn { margin-top: 16px; width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 50px; font-family: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; transition: all .2s; letter-spacing: .02em; }
+    .btn:hover { background: var(--primary-dark); transform: scale(1.01); }
+    .btn:disabled { opacity: .6; cursor: wait; transform: none; }
+    .btn.ghost { background: var(--white); color: var(--text-muted); border: 1.5px solid var(--border); }
+    .btn.ghost:hover { background: var(--primary-soft); color: var(--primary-dark); }
+    .tool-logo { width: 76px; height: 76px; margin: 0 auto 16px; border-radius: 22px; background: var(--primary-soft); border: 1.5px solid var(--primary-light); box-shadow: 0 10px 26px var(--shadow); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; }
+    .howto { width: 100%; max-width: 680px; margin-top: 28px; background: var(--primary-soft); border: 1.5px solid var(--primary-light); border-radius: var(--radius); padding: 24px 28px; }
+    .howto h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; }
+    .howto ol { padding-left: 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.7; }
+    .howto li b { color: var(--text); }
+    .note { font-size: .75rem; color: var(--text-muted); margin-top: 18px; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <header class="tool-header">
+    <a href="https://toolzbydiganta.github.io/" class="brand-link">
+      <img src="logo.png" alt="Toolz Logo" class="header-logo">
+      Toolz <span>by Diganta</span>
+    </a>
+    <a href="https://toolzbydiganta.github.io/" class="back-link">← Back to Tools</a>
+  </header>
+
+  
+<main class="section">
+    <div class="page-header">
+      <div class="tool-logo" aria-hidden="true">🔐</div>
+      <h1>PDF Keyper</h1>
+      <p>Upload any PDF. We check it for you: locked files get unlocked, open files can be locked.</p>
+    </div>
+
+    <div class="card">
+      <!-- 1 upload -->
+      <div class="step" id="s1" style="display:block">
+        <div class="drop" id="drop">
+          <b>Click or drop a PDF here</b>
+          <p>Runs fully in your browser. Your file is never uploaded.</p>
+        </div>
+        <input type="file" id="file" accept="application/pdf" hidden>
+        <div class="err" id="e1" style="text-align:center"></div>
+      </div>
+
+      <!-- 2 locked: enter password -->
+      <div class="step" id="s2">
+        <div class="icon">🔒</div>
+        <div class="fname n"></div>
+        <div class="sub">This PDF is password protected. Enter the password to unlock it.</div>
+        <div class="pw-wrap"><input type="password" id="pw" placeholder="Enter password" autocomplete="off"><button class="eye" type="button" data-for="pw">Show</button></div>
+        <div class="err" id="e2"></div>
+        <button class="btn" id="bUnlock">Unlock PDF</button>
+        <button class="btn ghost back">Choose another file</button>
+      </div>
+
+      <!-- 3 open: set password -->
+      <div class="step" id="s3">
+        <div class="icon">📄</div>
+        <div class="fname n"></div>
+        <div class="sub" id="s3sub"></div>
+        <div class="pw-wrap"><input type="password" id="p1" placeholder="New password" autocomplete="new-password"><button class="eye" type="button" data-for="p1,p2">Show</button></div>
+        <div class="pw-wrap" style="margin-top:10px"><input type="password" id="p2" placeholder="Confirm password" autocomplete="new-password"></div>
+        <div class="err" id="e3"></div>
+        <button class="btn" id="bLock">Lock PDF</button>
+        <button class="btn ghost" id="bRemove" style="display:none">Remove restrictions instead</button>
+        <button class="btn ghost back">Choose another file</button>
+      </div>
+
+      <!-- 4 done -->
+      <div class="step" id="s4">
+        <div class="icon" id="dIcon"></div>
+        <div class="fname" id="dName"></div>
+        <div class="sub" id="dSub"></div>
+        <button class="btn" id="bDl">Download PDF</button>
+        <button class="btn ghost back">Start over with another PDF</button>
+      </div>
+    </div>
+    <div class="howto">
+      <h2>How to use</h2>
+      <ol>
+        <li><b>Upload</b> your PDF by clicking the box or dropping the file.</li>
+        <li><b>Locked PDF?</b> Enter its password and click Unlock PDF.</li>
+        <li><b>Open PDF?</b> Type a new password twice and click Lock PDF.</li>
+        <li><b>Download</b> your new file. Nothing is uploaded, everything stays in your browser.</li>
+      </ol>
+    </div>
+    <p class="note">Your files and passwords never leave your browser. Only unlock PDFs you own or have permission to open.</p>
+  </main>
+
+  <footer>
+    <div class="footer-brand">Toolz <span>by Diganta</span></div>
+    <div class="footer-copy">Free tools, always. Made with ☕</div>
+  </footer>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let qpdf, bytes, freeBytes, name, outBytes, suffix, log = '';
+    const show = n => [1, 2, 3, 4].forEach(i => $('s' + i).style.display = i === n ? 'block' : 'none');
+
+    function run(q, args) {
+      try { const r = q.callMain(args); return typeof r === 'number' ? r : 0; }
+      catch (e) { return e && typeof e.status === 'number' ? e.status : 2; }
+    }
+    function readOut(q) { try { const o = q.FS.readFile('/out.pdf'); return o.length ? o : null; } catch (e) { return null; } }
+    const looksEncrypted = b => new TextDecoder('latin1').decode(b).includes('/Encrypt');
+
+    async function engine() {
+      if (qpdf) return qpdf;
+      qpdf = await Module({
+        locateFile: () => 'https://cdn.jsdelivr.net/npm/@neslinesli93/qpdf-wasm@0.3.1/dist/qpdf.wasm',
+        noInitialRun: true,
+        print: () => {},
+        printErr: t => { log += t + '\n'; }
+      });
+      return qpdf;
+    }
+    function prep(q, data) {
+      log = '';
+      ['/in.pdf', '/out.pdf'].forEach(f => { try { q.FS.unlink(f); } catch (e) {} });
+      q.FS.writeFile('/in.pdf', data);
+    }
+
+    // upload
+    const drop = $('drop'), fileIn = $('file');
+    drop.onclick = () => fileIn.click();
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
+    fileIn.onchange = () => fileIn.files[0] && load(fileIn.files[0]);
+
+    async function load(f) {
+      const e1 = $('e1'); e1.textContent = '';
+      if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { e1.textContent = 'Please choose a PDF file.'; return; }
+      e1.style.color = 'var(--text-muted)'; e1.textContent = 'Checking file...';
+      name = f.name.replace(/\.pdf$/i, '');
+      bytes = new Uint8Array(await f.arrayBuffer());
+      let q;
+      try { q = await engine(); } catch (e) { e1.style.color = ''; e1.textContent = 'Could not load the engine. Check your internet connection.'; return; }
+      prep(q, bytes);
+      run(q, ['--decrypt', '/in.pdf', '/out.pdf']);
+      freeBytes = readOut(q);
+      e1.style.color = ''; e1.textContent = '';
+      document.querySelectorAll('.n').forEach(n => n.textContent = f.name);
+      if (freeBytes) {
+        const restricted = looksEncrypted(bytes);
+        $('s3sub').textContent = restricted
+          ? 'This PDF opens without a password but has restrictions (such as printing or copying). Set a password to lock it, or remove the restrictions.'
+          : 'This PDF has no password. Set one to lock it.';
+        $('bRemove').style.display = restricted ? 'block' : 'none';
+        $('p1').value = $('p2').value = ''; $('e3').textContent = '';
+        show(3); $('p1').focus();
+      } else if (/password/i.test(log) || looksEncrypted(bytes)) {
+        $('pw').value = ''; $('e2').textContent = '';
+        show(2); $('pw').focus();
+      } else e1.textContent = 'This file could not be read. It may be damaged.';
+    }
+
+    // unlock
+    async function unlock() {
+      const pw = $('pw').value;
+      if (!pw) { $('e2').textContent = 'Please enter the password.'; return; }
+      const b = $('bUnlock'); b.disabled = true; b.textContent = 'Unlocking...';
+      const q = await engine(); prep(q, bytes);
+      run(q, ['--password=' + pw, '--decrypt', '/in.pdf', '/out.pdf']);
+      const out = readOut(q);
+      b.disabled = false; b.textContent = 'Unlock PDF';
+      if (out) finish(out, 'unlocked');
+      else { $('e2').textContent = 'Wrong password. Try again.'; $('pw').select(); }
+    }
+
+    // lock
+    async function lock() {
+      const a = $('p1').value, b = $('p2').value;
+      if (!a) { $('e3').textContent = 'Please enter a password.'; return; }
+      if (a !== b) { $('e3').textContent = 'Passwords do not match.'; return; }
+      $('e3').textContent = '';
+      const btn = $('bLock'); btn.disabled = true; btn.textContent = 'Locking...';
+      try {
+        const q = await engine(); prep(q, bytes);
+        run(q, ['--encrypt', a, a, '256', '--', '/in.pdf', '/out.pdf']);
+        const out = readOut(q);
+        if (!out) throw 0;
+        finish(out, 'locked');
+      } catch (e) { $('e3').textContent = 'Could not lock this file.'; }
+      btn.disabled = false; btn.textContent = 'Lock PDF';
+    }
+
+    function finish(out, kind) {
+      outBytes = out; suffix = kind;
+      const locked = kind === 'locked';
+      $('dIcon').textContent = locked ? '🔒' : '🔓';
+      $('dName').textContent = name + '-' + kind + '.pdf';
+      $('dSub').textContent = locked
+        ? 'Locked with AES-256. Keep the password safe, it cannot be recovered.'
+        : 'Unlocked. The new file has no password or restrictions.';
+      $('bDl').textContent = locked ? 'Download locked PDF' : 'Download unlocked PDF';
+      show(4);
+    }
+
+    $('bUnlock').onclick = unlock;
+    $('pw').onkeydown = e => { if (e.key === 'Enter') unlock(); };
+    $('bLock').onclick = lock;
+    $('p2').onkeydown = e => { if (e.key === 'Enter') lock(); };
+    $('bRemove').onclick = () => finish(freeBytes, 'unlocked');
+    document.querySelectorAll('.eye').forEach(btn => btn.onclick = () => {
+      const ids = btn.dataset.for.split(','), hide = $(ids[0]).type === 'password';
+      ids.forEach(i => $(i).type = hide ? 'text' : 'password');
+      btn.textContent = hide ? 'Hide' : 'Show';
+    });
+    document.querySelectorAll('.back').forEach(b => b.onclick = () => {
+      fileIn.value = ''; bytes = freeBytes = outBytes = null; $('e1').textContent = ''; show(1);
+    });
+    $('bDl').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([outBytes], { type: 'application/pdf' }));
+      a.download = name + '-' + suffix + '.pdf'; a.click();
+    };
+  </script>
+</body>
+</html>
